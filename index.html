@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ตรวจเช็ครถของฉัน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #FFC107;
+    --gold-dark: #E6AC00;
+    --gold-light: #FFD54F;
+    --bg: #111111;
+    --bg2: #1A1A1A;
+    --bg3: #222222;
+    --bg4: #2A2A2A;
+    --surface: #1E1E1E;
+    --surface2: #252525;
+    --border: #333333;
+    --text: #F5F5F5;
+    --text2: #AAAAAA;
+    --text3: #666666;
+    --green: #4CAF50;
+    --orange: #FF9800;
+    --red: #F44336;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: #0A0A0A;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 0 2px #333, 0 0 0 4px #222, 0 40px 80px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.05);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Status bar */
+  .status-bar {
+    background: var(--bg);
+    padding: 14px 24px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .status-time { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; }
+  .status-icons { display: flex; gap: 6px; align-items: center; color: var(--text); font-size: 13px; }
+
+  /* Screen container */
+  .screen-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    display: none;
+    flex-direction: column;
+    animation: slideIn 0.3s ease;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active { display: flex; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 20px;
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    cursor: pointer;
+    color: var(--text3);
+    font-size: 11px;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-item.active { color: var(--gold); }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    background: var(--red);
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* ===== HOME SCREEN ===== */
+  #screen-home { background: var(--bg); }
+
+  .home-header {
+    padding: 16px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .home-title { font-size: 22px; font-weight: 800; color: var(--text); }
+  .notif-btn {
+    width: 40px; height: 40px;
+    background: var(--bg3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    cursor: pointer;
+    position: relative;
+    border: none;
+  }
+  .notif-dot {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 8px; height: 8px;
+    background: var(--red);
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+
+  /* Car Card */
+  .car-card {
+    margin: 16px 20px;
+    background: linear-gradient(135deg, #1F1F1F 0%, #2A2A2A 50%, #1A1A1A 100%);
+    border-radius: 20px;
+    padding: 20px;
+    border: 1px solid rgba(255,193,7,0.2);
+    position: relative;
+    overflow: hidden;
+  }
+  .car-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(255,193,7,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .car-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold));
+    border-radius: 0 0 20px 20px;
+  }
+
+  .car-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,193,7,0.15);
+    border: 1px solid rgba(255,193,7,0.3);
+    border-radius: 8px;
+    padding: 4px 10px;
+    margin-bottom: 10px;
+  }
+  .car-brand-dot { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; }
+  .car-brand-text { font-size: 11px; font-weight: 600; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; }
+
+  .car-model-name { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1.1; letter-spacing: -0.5px; }
+  .car-model-sub { font-size: 14px; color: var(--text2); margin-top: 2px; font-weight: 400; }
+
+  .car-mileage-row {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mileage-label { font-size: 12px; color: var(--text3); font-weight: 500; }
+  .mileage-value { font-size: 24px; font-weight: 800; color: var(--gold); letter-spacing: -0.5px; }
+  .mileage-unit { font-size: 13px; color: var(--text2); font-weight: 500; }
+  .edit-btn {
+    margin-left: auto;
+    background: rgba(255,193,7,0.15);
+    border: 1px solid rgba(255,193,7,0.3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--gold);
+    font-size: 12px;
+    font-family: 'Sarabun', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Summary Cards */
+  .summary-section { padding: 0 20px 16px; }
+  .summary-title { font-size: 14px; font-weight: 700; color: var(--text2); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+  .summary-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 14px 10px;
+    text-align: center;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .summary-card:active { transform: scale(0.96); }
+  .summary-card.ok { border-color: rgba(76,175,80,0.3); }
+  .summary-card.warn { border-color: rgba(255,152,0,0.3); }
+  .summary-card.danger { border-color: rgba(244,67,54,0.3); }
+
+  .summary-icon {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 8px;
+    font-size: 14px;
+  }
+  .summary-icon.ok { background: rgba(76,175,80,0.15); }
+  .summary-icon.warn { background: rgba(255,152,0,0.15); }
+  .summary-icon.danger { background: rgba(244,67,54,0.15); }
+  .summary-count { font-size: 22px; font-weight: 800; color: var(--text); }
+  .summary-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* Category Grid */
+  .category-section { padding: 0 20px 16px; }
+  .section-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+  .category-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+  .cat-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .cat-btn:active { transform: scale(0.94); border-color: var(--gold); }
+  .cat-btn svg { width: 24px; height: 24px; color: var(--gold); }
+  .cat-btn span { font-size: 11px; color: var(--text2); font-family: 'Sarabun', sans-serif; font-weight: 500; }
+
+  /* Add Button */
+  .add-btn-container { padding: 8px 20px 16px; }
+  .add-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(255,193,7,0.3);
+    letter-spacing: 0.3px;
+  }
+  .add-btn:active { transform: scale(0.97); box-shadow: 0 2px 10px rgba(255,193,7,0.2); }
+
+  /* ===== SUB SCREEN (engine/brakes/etc.) ===== */
+  .sub-screen { background: var(--bg); }
+
+  .sub-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .back-btn {
+    width: 38px; height: 38px;
+    background: var(--bg3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    color: var(--text);
+    transition: all 0.2s;
+  }
+  .back-btn:active { background: var(--gold); color: #111; }
+  .sub-title { font-size: 20px; font-weight: 800; color: var(--text); }
+
+  .hero-banner {
+    height: 160px;
+    background: linear-gradient(135deg, #1E1E1E, #2A2A2A);
+    margin: 0 20px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    margin-bottom: 20px;
+  }
+  .hero-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(255,193,7,0.06) 0%, transparent 70%);
+  }
+  .hero-icon { font-size: 80px; opacity: 0.6; position: relative; z-index: 1; filter: drop-shadow(0 0 20px rgba(255,193,7,0.3)); }
+
+  .check-list { padding: 0 20px; display: flex; flex-direction: column; gap: 2px; }
+
+  .check-item {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .check-item:active { transform: scale(0.98); border-color: rgba(255,193,7,0.3); }
+
+  .check-item-icon {
+    width: 42px; height: 42px;
+    background: var(--bg3);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .check-item-info { flex: 1; min-width: 0; }
+  .check-item-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .check-item-interval { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .status-badge.ok { background: rgba(76,175,80,0.15); color: var(--green); }
+  .status-badge.warn { background: rgba(255,152,0,0.15); color: var(--orange); }
+  .status-badge.danger { background: rgba(244,67,54,0.15); color: var(--red); }
+  .status-badge svg { width: 14px; height: 14px; }
+
+  /* ===== HISTORY SCREEN ===== */
+  #screen-history { background: var(--bg); }
+
+  .filter-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 16px 20px 0;
+    flex-shrink: 0;
+  }
+  .filter-tab {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    transition: all 0.2s;
+  }
+  .filter-tab.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #111;
+  }
+
+  .history-list { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+  .history-group-date {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+
+  .history-item {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .history-item:active { border-color: rgba(255,193,7,0.3); }
+  .history-item-icon {
+    width: 44px; height: 44px;
+    background: rgba(255,193,7,0.1);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,193,7,0.2);
+  }
+  .history-item-info { flex: 1; }
+  .history-item-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .history-item-km { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .history-item-price { font-size: 15px; font-weight: 700; color: var(--gold); }
+  .chevron-right { color: var(--text3); font-size: 14px; }
+
+  /* ===== NOTIFICATION SCREEN ===== */
+  #screen-notif { background: var(--bg); }
+
+  .notif-list { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+
+  .notif-item {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .notif-item:active { transform: scale(0.98); }
+  .notif-item.warn { border-left: 3px solid var(--orange); }
+  .notif-item.danger { border-left: 3px solid var(--red); }
+
+  .notif-icon {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .notif-icon.warn { background: rgba(255,152,0,0.15); }
+  .notif-icon.danger { background: rgba(244,67,54,0.15); }
+
+  .notif-info { flex: 1; }
+  .notif-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .notif-status { font-size: 12px; font-weight: 600; margin: 2px 0; }
+  .notif-status.warn { color: var(--orange); }
+  .notif-status.danger { color: var(--red); }
+  .notif-desc { font-size: 12px; color: var(--text3); }
+  .notif-arrow { color: var(--text3); font-size: 16px; align-self: center; }
+
+  /* ===== ADD FORM SCREEN ===== */
+  #screen-add { background: var(--bg); }
+
+  .form-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .form-body { padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label { font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .form-select, .form-input, .form-textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    width: 100%;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+  .form-select:focus, .form-input:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255,193,7,0.1);
+  }
+  .form-textarea { resize: none; height: 80px; }
+
+  .form-select-wrapper { position: relative; }
+  .form-select-wrapper::after {
+    content: '▾';
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    pointer-events: none;
+  }
+
+  .status-selector { display: flex; gap: 8px; }
+  .status-option {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    text-align: center;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    color: var(--text3);
+    transition: all 0.2s;
+  }
+  .status-option.selected-ok { border-color: var(--green); color: var(--green); background: rgba(76,175,80,0.1); }
+  .status-option.selected-warn { border-color: var(--orange); color: var(--orange); background: rgba(255,152,0,0.1); }
+  .status-option.selected-danger { border-color: var(--red); color: var(--red); background: rgba(244,67,54,0.1); }
+
+  .photo-area {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .photo-area:hover { border-color: var(--gold); }
+  .photo-area .photo-icon { font-size: 32px; margin-bottom: 8px; }
+  .photo-area p { font-size: 13px; color: var(--text3); }
+
+  .save-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111;
+    cursor: pointer;
+    margin-bottom: 20px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(255,193,7,0.3);
+  }
+  .save-btn:active { transform: scale(0.97); }
+
+  /* Edit mileage modal */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: flex-end;
+    z-index: 100;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-sheet {
+    background: var(--bg2);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    border-top: 1px solid var(--border);
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+  .modal-title { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 16px; }
+  .modal-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+  .modal-input:focus { outline: none; border-color: var(--gold); }
+  .modal-btn {
+    width: 100%;
+    background: var(--gold);
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111;
+    cursor: pointer;
+  }
+
+  /* Profile Screen */
+  #screen-profile { background: var(--bg); }
+  .profile-hero {
+    background: linear-gradient(135deg, #1A1A1A, #222);
+    margin: 16px 20px;
+    border-radius: 20px;
+    padding: 24px;
+    text-align: center;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%;
+    transform: translateX(-50%);
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(255,193,7,0.06) 0%, transparent 70%);
+  }
+  .profile-avatar {
+    width: 80px; height: 80px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    position: relative;
+    z-index: 1;
+  }
+  .profile-name { font-size: 20px; font-weight: 800; color: var(--text); }
+  .profile-car { font-size: 14px; color: var(--text3); margin-top: 4px; }
+  .profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 0 20px 16px;
+  }
+  .profile-stat {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .profile-stat-val { font-size: 20px; font-weight: 800; color: var(--gold); }
+  .profile-stat-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .settings-list { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .settings-item {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .settings-item-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .settings-item-text { flex: 1; font-size: 15px; font-weight: 600; color: var(--text); }
+  .settings-item-arrow { color: var(--text3); font-size: 16px; }
+
+  /* Section header */
+  .screen-header {
+    padding: 16px 20px 12px;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text);
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* progress bar for profile */
+  .maint-progress { padding: 0 20px 16px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .progress-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); border-radius: 3px; transition: width 1s ease; }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <div class="status-bar">
+    <span class="status-time">9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="3" width="3" height="9" rx="1"/><rect x="4.5" y="2" width="3" height="10" rx="1"/><rect x="9" y="0" width="3" height="12" rx="1"/><rect x="13.5" y="1" width="2.5" height="11" rx="1" opacity="0.4"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5C10.5 2.5 12.7 3.6 14.2 5.3L15.5 4C13.6 1.9 11 0.5 8 0.5C5 0.5 2.4 1.9 0.5 4L1.8 5.3C3.3 3.6 5.5 2.5 8 2.5Z"/><path d="M8 5.5C9.7 5.5 11.2 6.2 12.3 7.4L13.6 6.1C12.1 4.6 10.2 3.5 8 3.5C5.8 3.5 3.9 4.6 2.4 6.1L3.7 7.4C4.8 6.2 6.3 5.5 8 5.5Z"/><circle cx="8" cy="10" r="1.5"/></svg>
+      <svg width="26" height="12" viewBox="0 0 26 12" fill="currentColor"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" stroke="currentColor" fill="none"/><rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor"/><path d="M24 4.5V7.5C24.8 7.2 25.5 6.4 25.5 6C25.5 5.6 24.8 4.8 24 4.5Z"/></svg>
+    </div>
+  </div>
+
+  <div class="screen-container">
+
+    <!-- HOME SCREEN -->
+    <div class="screen active" id="screen-home">
+      <div class="home-header">
+        <span class="home-title">ตรวจเช็ครถของฉัน</span>
+        <button class="notif-btn" onclick="showScreen('notif')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot"></span>
+        </button>
+      </div>
+
+      <div class="car-card">
+        <div class="car-brand-badge">
+          <div class="car-brand-dot"></div>
+          <span class="car-brand-text">Honda</span>
+        </div>
+        <div class="car-model-name">Civic FK</div>
+        <div class="car-model-sub">1.5 Turbo • 2018 • สีดำ Brilliant Sporty Blue</div>
+        <div class="car-mileage-row">
+          <span class="mileage-label">เลขไมล์ปัจจุบัน</span>
+          <span class="mileage-value" id="mileage-display">65,230</span>
+          <span class="mileage-unit">km</span>
+          <button class="edit-btn" onclick="showMileageModal()">✏️ แก้ไข</button>
+        </div>
+      </div>
+
+      <div class="summary-section">
+        <div class="summary-title">ภาพรวมการดูแล</div>
+        <div class="summary-cards">
+          <div class="summary-card ok" onclick="showScreen('engine')">
+            <div class="summary-icon ok">✅</div>
+            <div class="summary-count" style="color:var(--green)">22</div>
+            <div class="summary-label">ปกติ</div>
+          </div>
+          <div class="summary-card warn" onclick="showScreen('notif')">
+            <div class="summary-icon warn">⏰</div>
+            <div class="summary-count" style="color:var(--orange)">5</div>
+            <div class="summary-label">ใกล้ถึงกำหนด</div>
+          </div>
+          <div class="summary-card danger" onclick="showScreen('notif')">
+            <div class="summary-icon danger">⚠️</div>
+            <div class="summary-count" style="color:var(--red)">2</div>
+            <div class="summary-label">เลยกำหนด</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="category-section">
+        <div class="section-title">หมวดหมู่การตรวจเช็ค</div>
+        <div class="category-grid">
+          <div class="cat-btn" onclick="showScreen('engine')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/><line x1="12" y1="12" x2="12" y2="12"/></svg>
+            <span>เครื่องยนต์</span>
+          </div>
+          <div class="cat-btn" onclick="showScreen('brake')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="8"/></svg>
+            <span>ระบบเบรก</span>
+          </div>
+          <div class="cat-btn" onclick="showScreen('suspension')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M6 6l12 12M18 6L6 18"/></svg>
+            <span>ช่วงล่าง</span>
+          </div>
+          <div class="cat-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>ระบบไฟฟ้า</span>
+          </div>
+          <div class="cat-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>ล้อและยาง</span>
+          </div>
+          <div class="cat-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            <span>ระบบแอร์</span>
+          </div>
+          <div class="cat-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M5.34 18.66l-1.41 1.41M2 12H4M20 12h2M5.34 5.34L6.75 6.75M18.66 18.66l1.41 1.41M12 2v2M12 20v2"/></svg>
+            <span>ระบบน้ำ</span>
+          </div>
+          <div class="cat-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8l4 4-4 4M8 12h8"/></svg>
+            <span>ภายนอก/ทั่วไป</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="add-btn-container">
+        <button class="add-btn" onclick="showScreen('add')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          เพิ่มรายการตรวจเช็ค
+        </button>
+      </div>
+    </div>
+
+    <!-- ENGINE SCREEN -->
+    <div class="screen sub-screen" id="screen-engine">
+      <div class="sub-header">
+        <button class="back-btn" onclick="goBack()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="sub-title">เครื่องยนต์</span>
+      </div>
+      <div class="hero-banner"><div class="hero-icon">⚙️</div></div>
+      <div class="check-list">
+        <div class="check-item">
+          <div class="check-item-icon">🛢️</div>
+          <div class="check-item-info">
+            <div class="check-item-name">น้ำมันเครื่อง</div>
+            <div class="check-item-interval">ทุก 5,000 - 10,000 km</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">🔧</div>
+          <div class="check-item-info">
+            <div class="check-item-name">กรองน้ำมันเครื่อง</div>
+            <div class="check-item-interval">ทุกครั้งที่เปลี่ยนน้ำมัน</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">💨</div>
+          <div class="check-item-info">
+            <div class="check-item-name">กรองอากาศ</div>
+            <div class="check-item-interval">ทุก 10,000 - 20,000 km</div>
+          </div>
+          <div class="status-badge warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>ใกล้ถึงกำหนด</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">🕯️</div>
+          <div class="check-item-info">
+            <div class="check-item-name">หัวเทียน</div>
+            <div class="check-item-interval">ทุก 20,000 - 100,000 km</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">⛓️</div>
+          <div class="check-item-info">
+            <div class="check-item-name">สายพาน</div>
+            <div class="check-item-interval">ตรวจเช็คทุกระยะ</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">🧴</div>
+          <div class="check-item-info">
+            <div class="check-item-name">น้ำยาหล่อเย็น</div>
+            <div class="check-item-interval">ทุก 40,000 km หรือ 2 ปี</div>
+          </div>
+          <div class="status-badge danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>เลยกำหนด</div>
+        </div>
+      </div>
+      <div class="add-btn-container" style="margin-top:auto;padding-top:16px">
+        <button class="add-btn" onclick="showScreen('add')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          เพิ่มรายการตรวจเช็ค
+        </button>
+      </div>
+    </div>
+
+    <!-- BRAKE SCREEN -->
+    <div class="screen sub-screen" id="screen-brake">
+      <div class="sub-header">
+        <button class="back-btn" onclick="goBack()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="sub-title">ระบบเบรก</span>
+      </div>
+      <div class="hero-banner"><div class="hero-icon">🛑</div></div>
+      <div class="check-list">
+        <div class="check-item">
+          <div class="check-item-icon">🔴</div>
+          <div class="check-item-info">
+            <div class="check-item-name">ผ้าเบรก</div>
+            <div class="check-item-interval">ทุก 20,000 - 40,000 km</div>
+          </div>
+          <div class="status-badge warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>ใกล้ถึงกำหนด</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">⭕</div>
+          <div class="check-item-info">
+            <div class="check-item-name">จานเบรก</div>
+            <div class="check-item-interval">ตรวจเช็คทุกระยะ</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">💧</div>
+          <div class="check-item-info">
+            <div class="check-item-name">น้ำมันเบรก</div>
+            <div class="check-item-interval">ทุก 2 ปี</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">🔗</div>
+          <div class="check-item-info">
+            <div class="check-item-name">สายเบรก</div>
+            <div class="check-item-interval">ตรวจเช็คทุกระยะ</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+      </div>
+      <div class="add-btn-container" style="margin-top:auto;padding-top:16px">
+        <button class="add-btn" onclick="showScreen('add')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          เพิ่มรายการตรวจเช็ค
+        </button>
+      </div>
+    </div>
+
+    <!-- SUSPENSION SCREEN -->
+    <div class="screen sub-screen" id="screen-suspension">
+      <div class="sub-header">
+        <button class="back-btn" onclick="goBack()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="sub-title">ช่วงล่าง</span>
+      </div>
+      <div class="hero-banner"><div class="hero-icon">🔩</div></div>
+      <div class="check-list">
+        <div class="check-item">
+          <div class="check-item-icon">🔧</div>
+          <div class="check-item-info">
+            <div class="check-item-name">โช้คอัพ</div>
+            <div class="check-item-interval">ทุก 40,000 - 80,000 km</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">⚙️</div>
+          <div class="check-item-info">
+            <div class="check-item-name">ลูกหมาก</div>
+            <div class="check-item-interval">ตรวจเช็คทุกระยะ</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">🔩</div>
+          <div class="check-item-info">
+            <div class="check-item-name">บูชปีกนก</div>
+            <div class="check-item-interval">ตรวจเช็คทุกระยะ</div>
+          </div>
+          <div class="status-badge warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>ใกล้ถึงกำหนด</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">🎯</div>
+          <div class="check-item-info">
+            <div class="check-item-name">ลูกปืนล้อ</div>
+            <div class="check-item-interval">ตรวจเช็คเมื่อมีเสียงผิดปกติ</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+        <div class="check-item">
+          <div class="check-item-icon">🛡️</div>
+          <div class="check-item-info">
+            <div class="check-item-name">เหล็กกันโคลง</div>
+            <div class="check-item-interval">ตรวจเช็คทุกระยะ</div>
+          </div>
+          <div class="status-badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>ปกติ</div>
+        </div>
+      </div>
+      <div class="add-btn-container" style="margin-top:auto;padding-top:16px">
+        <button class="add-btn" onclick="showScreen('add')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          เพิ่มรายการตรวจเช็ค
+        </button>
+      </div>
+    </div>
+
+    <!-- HISTORY SCREEN -->
+    <div class="screen" id="screen-history">
+      <div class="screen-header">
+        ประวัติการดูแล
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setTab(this,'all')">ทั้งหมด</button>
+        <button class="filter-tab" onclick="setTab(this,'replace')">เปลี่ยน/ซ่อม</button>
+        <button class="filter-tab" onclick="setTab(this,'check')">ตรวจเช็ค</button>
+      </div>
+      <div class="history-list">
+        <div class="history-group-date">20 พ.ค. 2567</div>
+        <div class="history-item">
+          <div class="history-item-icon">🛢️</div>
+          <div class="history-item-info">
+            <div class="history-item-name">เปลี่ยนน้ำมันเครื่อง</div>
+            <div class="history-item-km">65,000 km</div>
+          </div>
+          <div>
+            <div class="history-item-price">1,450 ฿</div>
+            <div class="chevron-right" style="text-align:right;margin-top:4px">›</div>
+          </div>
+        </div>
+        <div class="history-item">
+          <div class="history-item-icon">💨</div>
+          <div class="history-item-info">
+            <div class="history-item-name">เปลี่ยนกรองอากาศ</div>
+            <div class="history-item-km">65,000 km</div>
+          </div>
+          <div>
+            <div class="history-item-price">350 ฿</div>
+            <div class="chevron-right" style="text-align:right;margin-top:4px">›</div>
+          </div>
+        </div>
+
+        <div class="history-group-date" style="margin-top:8px">10 เม.ย. 2567</div>
+        <div class="history-item">
+          <div class="history-item-icon">🔴</div>
+          <div class="history-item-info">
+            <div class="history-item-name">เปลี่ยนผ้าเบรกหน้า</div>
+            <div class="history-item-km">63,500 km</div>
+          </div>
+          <div>
+            <div class="history-item-price">2,800 ฿</div>
+            <div class="chevron-right" style="text-align:right;margin-top:4px">›</div>
+          </div>
+        </div>
+
+        <div class="history-group-date" style="margin-top:8px">5 มี.ค. 2567</div>
+        <div class="history-item">
+          <div class="history-item-icon">🎯</div>
+          <div class="history-item-info">
+            <div class="history-item-name">ตั้งศูนย์ถ่วงล้อ</div>
+            <div class="history-item-km">62,000 km</div>
+          </div>
+          <div>
+            <div class="history-item-price">600 ฿</div>
+            <div class="chevron-right" style="text-align:right;margin-top:4px">›</div>
+          </div>
+        </div>
+
+        <div class="history-group-date" style="margin-top:8px">15 ก.พ. 2567</div>
+        <div class="history-item">
+          <div class="history-item-icon">🧴</div>
+          <div class="history-item-info">
+            <div class="history-item-name">เปลี่ยนน้ำยาหล่อเย็น</div>
+            <div class="history-item-km">60,000 km</div>
+          </div>
+          <div>
+            <div class="history-item-price">750 ฿</div>
+            <div class="chevron-right" style="text-align:right;margin-top:4px">›</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTIFICATION SCREEN -->
+    <div class="screen" id="screen-notif">
+      <div class="sub-header">
+        <button class="back-btn" onclick="goBack()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="sub-title">แจ้งเตือน</span>
+      </div>
+      <div style="padding:0 20px 12px;display:flex;gap:8px;flex-shrink:0">
+        <button class="filter-tab active" onclick="setTab(this)">ทั้งหมด</button>
+        <button class="filter-tab" onclick="setTab(this)">ใกล้ถึงกำหนด</button>
+        <button class="filter-tab" onclick="setTab(this)">เลยกำหนด</button>
+      </div>
+      <div class="notif-list">
+        <div class="notif-item warn">
+          <div class="notif-icon warn">⏰</div>
+          <div class="notif-info">
+            <div class="notif-name">กรองอากาศ</div>
+            <div class="notif-status warn">ใกล้ถึงกำหนด</div>
+            <div class="notif-desc">ครบกำหนดอีก 1,200 km</div>
+          </div>
+          <div class="notif-arrow">›</div>
+        </div>
+        <div class="notif-item warn">
+          <div class="notif-icon warn">⏰</div>
+          <div class="notif-info">
+            <div class="notif-name">บูชปีกนก</div>
+            <div class="notif-status warn">ใกล้ถึงกำหนด</div>
+            <div class="notif-desc">ครบกำหนดอีก 2,000 km</div>
+          </div>
+          <div class="notif-arrow">›</div>
+        </div>
+        <div class="notif-item warn">
+          <div class="notif-icon warn">⏰</div>
+          <div class="notif-info">
+            <div class="notif-name">ผ้าเบรก</div>
+            <div class="notif-status warn">ใกล้ถึงกำหนด</div>
+            <div class="notif-desc">ครบกำหนดอีก 3,000 km</div>
+          </div>
+          <div class="notif-arrow">›</div>
+        </div>
+        <div class="notif-item danger">
+          <div class="notif-icon danger">⚠️</div>
+          <div class="notif-info">
+            <div class="notif-name">น้ำยาหล่อเย็น</div>
+            <div class="notif-status danger">เลยกำหนด</div>
+            <div class="notif-desc">เลยกำหนดมาแล้ว 5,230 km</div>
+          </div>
+          <div class="notif-arrow">›</div>
+        </div>
+        <div class="notif-item danger">
+          <div class="notif-icon danger">⚠️</div>
+          <div class="notif-info">
+            <div class="notif-name">ตั้งศูนย์ถ่วงล้อ</div>
+            <div class="notif-status danger">เลยกำหนด</div>
+            <div class="notif-desc">เลยกำหนดมาแล้ว 1,230 km</div>
+          </div>
+          <div class="notif-arrow">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD FORM SCREEN -->
+    <div class="screen" id="screen-add">
+      <div class="form-header">
+        <button class="back-btn" onclick="goBack()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="sub-title">เพิ่มรายการตรวจเช็ค</span>
+      </div>
+      <div class="form-body">
+        <div class="form-group">
+          <label class="form-label">หมวดหมู่</label>
+          <div class="form-select-wrapper">
+            <select class="form-select">
+              <option>เครื่องยนต์</option>
+              <option>ระบบเบรก</option>
+              <option>ช่วงล่าง</option>
+              <option>ระบบไฟฟ้า</option>
+              <option>ล้อและยาง</option>
+              <option>ระบบแอร์</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">รายการ</label>
+          <div class="form-select-wrapper">
+            <select class="form-select">
+              <option>น้ำมันเครื่อง</option>
+              <option>กรองน้ำมัน</option>
+              <option>กรองอากาศ</option>
+              <option>หัวเทียน</option>
+              <option>สายพาน</option>
+              <option>น้ำยาหล่อเย็น</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">วันที่</label>
+          <input type="date" class="form-input" value="2024-05-20">
+        </div>
+        <div class="form-group">
+          <label class="form-label">เลขไมล์</label>
+          <input type="number" class="form-input" placeholder="เช่น 65,230" value="65230">
+        </div>
+        <div class="form-group">
+          <label class="form-label">สถานะ</label>
+          <div class="status-selector">
+            <button class="status-option selected-ok" onclick="selectStatus(this,'ok')">✅ ปกติ</button>
+            <button class="status-option" onclick="selectStatus(this,'warn')">⏰ ใกล้กำหนด</button>
+            <button class="status-option" onclick="selectStatus(this,'danger')">⚠️ เลยกำหนด</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">รายละเอียด/หมายเหตุ</label>
+          <textarea class="form-textarea" placeholder="เช่น เปลี่ยนที่ไหน ราคาเท่าไร"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">รูปภาพ (ถ้ามี)</label>
+          <div class="photo-area">
+            <div class="photo-icon">📷</div>
+            <p>แตะเพื่อเพิ่มรูปภาพ</p>
+          </div>
+        </div>
+        <button class="save-btn" onclick="saveAndBack()">💾 บันทึก</button>
+      </div>
+    </div>
+
+    <!-- PROFILE SCREEN -->
+    <div class="screen" id="screen-profile">
+      <div class="screen-header">โปรไฟล์</div>
+      <div class="profile-hero">
+        <div class="profile-avatar">🧑</div>
+        <div class="profile-name">เจ้าของรถ</div>
+        <div class="profile-car">Honda Civic FK 1.5 Turbo 2018</div>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat">
+          <div class="profile-stat-val">29</div>
+          <div class="profile-stat-label">รายการทั้งหมด</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-val">65,230</div>
+          <div class="profile-stat-label">km ปัจจุบัน</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-val">6,350 ฿</div>
+          <div class="profile-stat-label">ค่าซ่อม/ปี</div>
+        </div>
+      </div>
+      <div class="maint-progress">
+        <div class="progress-label">
+          <span>สุขภาพรถโดยรวม</span>
+          <span style="color:var(--gold);font-weight:700">76%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:76%"></div></div>
+      </div>
+      <div class="settings-list">
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:rgba(255,193,7,0.1)">🚗</div>
+          <span class="settings-item-text">ข้อมูลรถ</span>
+          <span class="settings-item-arrow">›</span>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:rgba(76,175,80,0.1)">🔔</div>
+          <span class="settings-item-text">ตั้งค่าการแจ้งเตือน</span>
+          <span class="settings-item-arrow">›</span>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:rgba(33,150,243,0.1)">📊</div>
+          <span class="settings-item-text">รายงานการซ่อมบำรุง</span>
+          <span class="settings-item-arrow">›</span>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:rgba(156,39,176,0.1)">☁️</div>
+          <span class="settings-item-text">สำรองข้อมูล</span>
+          <span class="settings-item-arrow">›</span>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:rgba(255,152,0,0.1)">ℹ️</div>
+          <span class="settings-item-text">เกี่ยวกับแอพ</span>
+          <span class="settings-item-arrow">›</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mileage Modal -->
+    <div class="modal-overlay" id="mileage-modal" onclick="closeMileageModal(event)">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">แก้ไขเลขไมล์</div>
+        <input type="number" class="modal-input" id="mileage-input" value="65230">
+        <button class="modal-btn" onclick="saveMileage()">บันทึก</button>
+      </div>
+    </div>
+
+  </div><!-- end screen-container -->
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="switchNav('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      หน้าหลัก
+    </div>
+    <div class="nav-item" id="nav-history" onclick="switchNav('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      ประวัติ
+    </div>
+    <div class="nav-item" id="nav-notif" onclick="switchNav('notif')" style="position:relative">
+      <div style="position:relative">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="nav-badge"></div>
+      </div>
+      แจ้งเตือน
+    </div>
+    <div class="nav-item" id="nav-profile" onclick="switchNav('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      โปรไฟล์
+    </div>
+  </div>
+</div>
+
+<script>
+  let screenHistory = ['home'];
+  let currentScreen = 'home';
+
+  const mainScreens = ['home', 'history', 'notif', 'profile'];
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + id).classList.add('active');
+    document.getElementById('screen-' + id).style.animation = 'slideIn 0.25s ease';
+    screenHistory.push(id);
+    currentScreen = id;
+    // Update nav
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (mainScreens.includes(id)) {
+      const navEl = document.getElementById('nav-' + id);
+      if (navEl) navEl.classList.add('active');
+    }
+    // Scroll to top
+    document.getElementById('screen-' + id).scrollTop = 0;
+  }
+
+  function goBack() {
+    screenHistory.pop();
+    const prev = screenHistory[screenHistory.length - 1] || 'home';
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + prev).classList.add('active');
+    document.getElementById('screen-' + prev).style.animation = 'slideInLeft 0.25s ease';
+    currentScreen = prev;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (mainScreens.includes(prev)) {
+      const navEl = document.getElementById('nav-' + prev);
+      if (navEl) navEl.classList.add('active');
+    }
+  }
+
+  function switchNav(id) {
+    screenHistory = [id];
+    showScreen(id);
+  }
+
+  function setTab(el) {
+    el.closest('div').querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function selectStatus(el, type) {
+    const parent = el.closest('.status-selector');
+    parent.querySelectorAll('.status-option').forEach(o => {
+      o.className = 'status-option';
+    });
+    el.classList.add('selected-' + type);
+  }
+
+  function showMileageModal() {
+    document.getElementById('mileage-modal').classList.add('show');
+    document.getElementById('mileage-input').focus();
+  }
+
+  function closeMileageModal(e) {
+    if (e.target === document.getElementById('mileage-modal')) {
+      document.getElementById('mileage-modal').classList.remove('show');
+    }
+  }
+
+  function saveMileage() {
+    const val = parseInt(document.getElementById('mileage-input').value);
+    if (val > 0) {
+      document.getElementById('mileage-display').textContent = val.toLocaleString('th-TH');
+    }
+    document.getElementById('mileage-modal').classList.remove('show');
+  }
+
+  function saveAndBack() {
+    // Show brief feedback
+    const btn = document.querySelector('.save-btn');
+    btn.textContent = '✅ บันทึกสำเร็จ!';
+    btn.style.background = 'linear-gradient(135deg, #4CAF50, #388E3C)';
+    setTimeout(() => { goBack(); }, 800);
+  }
+
+  // Animate progress bar on load
+  setTimeout(() => {
+    document.querySelector('.progress-fill') && (document.querySelector('.progress-fill').style.width = '76%');
+  }, 500);
+</script>
+</body>
+</html>
